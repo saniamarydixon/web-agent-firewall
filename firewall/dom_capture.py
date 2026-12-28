@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 
 
 # Existing FlashCart test website
-FLASHCART_URL = "file:///C:/Users/HP/OneDrive/Desktop/project_s_8/FlashCart_AddToCart_Test.html"
+FLASHCART_URL = "../FlashCart_AddToCart_Test.html"
 
 
 def open_browser_page(url=FLASHCART_URL):
