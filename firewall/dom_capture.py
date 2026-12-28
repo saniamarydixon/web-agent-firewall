@@ -1,15 +1,16 @@
-
 from playwright.sync_api import sync_playwright
 
 
-def open_browser_page(url):
+# Existing FlashCart test website
+FLASHCART_URL = "file:///C:/Users/HP/OneDrive/Desktop/project_s_8/FlashCart_AddToCart_Test.html"
+
+
+def open_browser_page(url=FLASHCART_URL):
     """
     Open a webpage and keep the browser session alive.
-    The caller is responsible for closing the browser and Playwright.
     """
 
     playwright = sync_playwright().start()
-
     browser = None
 
     try:
@@ -38,6 +39,8 @@ def capture_page_from_open_page(page):
     Capture webpage information without closing the browser.
     """
 
+    page.wait_for_load_state("domcontentloaded")
+
     page_data = page.evaluate("""
     () => {
 
@@ -62,6 +65,7 @@ def capture_page_from_open_page(page):
                 )
             ).map(element => ({
                 text: getText(element) || element.value || "",
+                id: element.id,
                 disabled: element.disabled
             })),
 
@@ -78,6 +82,7 @@ def capture_page_from_open_page(page):
                 )
             ).map(element => ({
                 type: element.type || element.tagName.toLowerCase(),
+                id: element.id,
                 name: element.name,
                 value: element.value,
                 checked: element.checked || false,
@@ -95,10 +100,118 @@ def capture_page_from_open_page(page):
     return page_data
 
 
-def capture_page(url):
+def navigate_page(page, url):
     """
-    Original capture function.
-    Opens, captures and closes the browser automatically.
+    Navigate to another webpage.
+    The caller must authorize navigation through the firewall.
+    """
+
+    try:
+        page.goto(
+            url,
+            wait_until="domcontentloaded",
+            timeout=30000
+        )
+
+        return {
+            "success": True,
+            "url": page.url,
+            "title": page.title()
+        }
+
+    except Exception as error:
+        return {
+            "success": False,
+            "error": str(error)
+        }
+
+
+def click_element(page, selector):
+    """
+    Click a webpage element using a CSS selector.
+    The caller must authorize the action first.
+    """
+
+    try:
+        element = page.locator(selector)
+
+        if element.count() != 1:
+            return {
+                "success": False,
+                "error": "Selector must match exactly one element."
+            }
+
+        if not element.is_visible():
+            return {
+                "success": False,
+                "error": "Element is not visible."
+            }
+
+        if not element.is_enabled():
+            return {
+                "success": False,
+                "error": "Element is disabled."
+            }
+
+        element.click(timeout=10000)
+
+        return {
+            "success": True,
+            "message": "Element clicked successfully.",
+            "url": page.url
+        }
+
+    except Exception as error:
+        return {
+            "success": False,
+            "error": str(error)
+        }
+
+
+def fill_input(page, selector, value):
+    """
+    Fill a webpage input field.
+    The caller must authorize the action first.
+    """
+
+    try:
+        element = page.locator(selector)
+
+        if element.count() != 1:
+            return {
+                "success": False,
+                "error": "Selector must match exactly one element."
+            }
+
+        if not element.is_visible():
+            return {
+                "success": False,
+                "error": "Input is not visible."
+            }
+
+        if not element.is_enabled():
+            return {
+                "success": False,
+                "error": "Input is disabled."
+            }
+
+        element.fill(value, timeout=10000)
+
+        return {
+            "success": True,
+            "message": "Input filled successfully."
+        }
+
+    except Exception as error:
+        return {
+            "success": False,
+            "error": str(error)
+        }
+
+
+def capture_page(url=FLASHCART_URL):
+    """
+    Open, capture and close the browser automatically.
     """
 
     playwright, browser, page = open_browser_page(url)
@@ -113,9 +226,7 @@ def capture_page(url):
 
 if __name__ == "__main__":
 
-    url = input("Enter website URL: ")
-
-    result = capture_page(url)
+    result = capture_page()
 
     print("\n===== DOM CAPTURE RESULTS =====")
 
